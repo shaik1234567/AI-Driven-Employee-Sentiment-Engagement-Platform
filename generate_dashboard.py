@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 def create_dashboard():
     wb = openpyxl.Workbook()
 
-    # Define tabs and headers
+    # Define tabs
     tabs = {
         "Dashboard": [],
         "India Database": [
@@ -35,8 +35,7 @@ def create_dashboard():
         ]
     }
 
-    if "Sheet" in wb.sheetnames:
-        del wb["Sheet"]
+    if "Sheet" in wb.sheetnames: del wb["Sheet"]
 
     header_fill = PatternFill(start_color="305496", end_color="305496", fill_type="solid")
     header_font = Font(color="FFFFFF", bold=True)
@@ -53,56 +52,36 @@ def create_dashboard():
             for i, _ in enumerate(headers, 1):
                 ws.column_dimensions[openpyxl.utils.get_column_letter(i)].width = 20
 
-    # --- Sample Data ---
-    today = datetime(2025, 5, 11)
-
-    # India
+    # Populate Sample Data based on user dataset
     india_ws = wb["India Database"]
     india_data = [
-        ["IN001", "Amit Sharma", "Engineering", "Software Engineer", "Rajesh Kumar", "Python, AWS", "2024-01-15", "Confirmed", ""],
-        ["IN002", "Priya Singh", "Product", "Product Manager", "Sanjay Shah", "Agile, Jira", "2024-04-10", "Under Probation", ""],
-        ["IN003", "Rohan Das", "Engineering", "Intern", "Amit Sharma", "React, JS", "2025-02-01", "Intern", (today + timedelta(days=20)).strftime("%Y-%m-%d")],
-        ["IN004", "Sneha Gupta", "HR", "HR Associate", "Megha Kapoor", "Recruitment", (today - timedelta(days=70)).strftime("%Y-%m-%d"), "Under Probation", ""],
+        ["IN1000", "Priya Martin", "HR", "Talent Acquisition", "Arjun Joshi", "Recruitment", "2023-03-17", "Confirmed", "N/A"],
+        ["IN1001", "Gaurav Garcia", "Finance", "Finance Analyst", "Melissa Harris", "Excel", "2025-05-15", "Confirmed", "N/A"],
+        ["IN1018", "Reema Gupta", "Legal", "Legal Manager", "Divya Shah", "Compliance", "2025-05-01", "Under Probation", "N/A"],
+        ["IN1020", "Akash Thompson", "Product", "Intern", "Priya Menon", "Agile", "2023-07-16", "Intern", "2025-06-15"],
     ]
     for row in india_data: india_ws.append(row)
 
-    # US
     us_ws = wb["US Database"]
     us_data = [
-        ["US001", "John Doe", "Sales", "Sales Director", "Sarah Connor", 100, 150000, "B2B Sales", "2023-05-20", "Confirmed", ""],
-        ["US002", "Jane Smith", "Engineering", "Data Scientist", "Rajesh Kumar", 80, 130000, "ML, Python", "2024-11-01", "Under Probation", ""],
-        ["US003", "Alice Brown", "Design", "UI/UX Intern", "John Doe", 100, 40000, "Figma, Sketch", "2025-03-01", "Intern", (today + timedelta(days=40)).strftime("%Y-%m-%d")],
+        ["US1000", "James Wilson", "Engineering", "Tech Lead", "Sarah Connor", 100, 160000, "Node", "2023-01-10", "Confirmed", "N/A"],
+        ["US1003", "Sarah Walker", "Product", "Associate", "Priya Menon", 80, 80000, "Agile", "2024-11-20", "Under Probation", "N/A"],
     ]
     for row in us_data: us_ws.append(row)
 
-    # Offboarded
-    off_ws = wb["Offboarded Resources"]
-    off_data = [
-        ["IN099", "Old Employee", "Engineering", "Dev", "2023-01-01", "2025-04-15", "Better Opportunity"],
-        ["US088", "Former Sale", "Sales", "Lead", "2022-06-01", "2025-05-01", "Personal"],
-    ]
-    for row in off_data: off_ws.append(row)
-
-    # Finance
+    # Finance tab - using ID column as key
     fin_ws = wb["Finance"]
-    fin_data = [
-        ["IN001", "Amit Sharma", 1800000, 150000, 21500, 1790],
-        ["IN002", "Priya Singh", 2400000, 200000, 28500, 2375],
-        ["US001", "John Doe", 12600000, 1050000, 150000, 12500],
-    ]
-    for row in fin_data: fin_ws.append(row)
+    fin_ws.append(["IN1000", "Priya Martin", 1200000, 100000, 14400, 1200])
+    fin_ws.append(["IN1001", "Gaurav Garcia", 1800000, 150000, 21600, 1800])
+    fin_ws.append(["US1000", "James Wilson", 13280000, 1106666, 160000, 13333])
 
-    # Productivity
-    prod_ws = wb["Productivity"]
-    for row in [["IN001", "Amit", "May", 95], ["IN002", "Priya", "May", 88], ["US001", "John", "May", 92]]:
-        prod_ws.append(row)
+    risk_ws = wb["Risk Report"]
+    risk_ws.append(["IN1001", "Gaurav", "Finance", "High", "Burnout", "Approved"])
 
-    # RM Data (Allocation)
-    rm_ws = wb["RM Data"]
-    for i in range(1, 4):
-        rm_ws.append([f"IN00{i}", f"Emp {i}"] + [100]*12)
+    off_ws = wb["Offboarded Resources"]
+    off_ws.append(["IN099", "Ex-E", "HR", "Dev", "2023-01-01", "2025-04-15", "Personal"])
 
-    # --- Dashboard Design ---
+    # --- Dashboard ---
     dash_ws = wb["Dashboard"]
     dash_ws.sheet_view.showGridLines = False
     accent_color = "4472C4"
@@ -114,90 +93,66 @@ def create_dashboard():
     dash_ws['B2'].fill = PatternFill(start_color=accent_color, end_color=accent_color, fill_type="solid")
     dash_ws['B2'].alignment = Alignment(horizontal="center", vertical="center")
 
-    # 2. Executive Metrics
+    # 2. Key Metrics
     dash_ws['B5'] = "EXECUTIVE SUMMARY"
     dash_ws['B5'].font = Font(size=14, bold=True, color=accent_color)
 
-    # Dynamic Attrition: Uses current quarter based on MONTH(TODAY())
-    # Q1: 1,2,3; Q2: 4,5,6; Q3: 7,8,9; Q4: 10,11,12
-    # Simple logic: Quarter = ROUNDUP(MONTH/3, 0)
-    # We'll use a slightly more robust formula for the current quarter.
-    q_start = "DATE(YEAR(TODAY()), ROUNDUP(MONTH(TODAY())/3,0)*3-2, 1)"
-    q_end = "DATE(YEAR(TODAY()), ROUNDUP(MONTH(TODAY())/3,0)*3, 31)" # Approximation for 31st
+    q_start = "DATE(YEAR(TODAY()), FLOOR(MONTH(TODAY())-1, 3)+1, 1)"
+    q_end = "DATE(YEAR(TODAY()), FLOOR(MONTH(TODAY())-1, 3)+4, 1)-1"
 
     metrics = [
         ("HEADCOUNT", "=COUNTA('India Database'!A:A)+COUNTA('US Database'!A:A)-2"),
-        ("AVG PRODUCTIVITY (%)", "=AVERAGE(Productivity!D:D)"),
+        ("AVG PRODUCTIVITY (%)", "=IFERROR(AVERAGE(Productivity!D:D), \"N/A\")"),
         ("MONTHLY CTC (USD)", "=SUM(Finance!F:F)"),
         ("ATTRITION RATE (%)", f"=IFERROR(COUNTIFS('Offboarded Resources'!F:F,\">=\"&{q_start},'Offboarded Resources'!F:F,\"<=\"&{q_end})/(B7)*100, 0)")
     ]
-
-    cols = ['B', 'E', 'H', 'K']
-    for i, (label, formula) in enumerate(metrics):
-        c = cols[i]
-        dash_ws[f'{c}6'] = label
+    for i, (l, f) in enumerate(metrics):
+        c = ['B', 'E', 'H', 'K'][i]
+        dash_ws[f'{c}6'], dash_ws[f'{c}7'] = l, f
         dash_ws[f'{c}6'].font = Font(bold=True)
-        dash_ws[f'{c}7'] = formula
         dash_ws[f'{c}7'].font = Font(size=16, bold=True)
-        dash_ws[f'{c}7'].number_format = '#,##0.0'
+        dash_ws[f'{c}7'].number_format = '0.0'
 
-    # 3. Geo-wise Allocation & CTC Breakdown
-    dash_ws['B9'] = "GEOGRAPHY & FINANCE BREAKDOWN"
+    # 3. Regional Breakdown - Improved SUMIF logic
+    dash_ws['B9'] = "REGION-WISE DETAILS"
     dash_ws['B9'].font = Font(size=12, bold=True)
-
-    geo_data = [
-        ("India", "=COUNTA('India Database'!A:A)-1", "=SUM(Finance!D:D)"),
-        ("USA", "=COUNTA('US Database'!A:A)-1", "=SUM(Finance!F:F)*83") # Approx conversion back to INR for comparison or show USD
-    ]
-    dash_ws['B10'], dash_ws['D10'], dash_ws['F10'] = "Region", "Headcount", "Total Monthly CTC"
-    for i, (reg, hc, ctc) in enumerate(geo_data):
-        dash_ws[f'B{11+i}'], dash_ws[f'D{11+i}'], dash_ws[f'F{11+i}'] = reg, hc, ctc
+    dash_ws['B10'], dash_ws['D10'], dash_ws['F10'] = "Region", "Headcount", "Monthly CTC (Local/USD)"
+    dash_ws['B11'], dash_ws['B12'] = "India", "USA"
+    dash_ws['D11'] = "=COUNTA('India Database'!A:A)-1"
+    dash_ws['D12'] = "=COUNTA('US Database'!A:A)-1"
+    # Using Finance ID column (A) to filter
+    dash_ws['F11'] = "=SUMIF(Finance!A:A,\"IN*\",Finance!D:D)"
+    dash_ws['F12'] = "=SUMIF(Finance!A:A,\"US*\",Finance!F:F)"
 
     # 4. HR ALERTS
-    dash_ws['B14'] = "CRITICAL HR ALERTS"
-    dash_ws['B14'].font = Font(size=14, bold=True, color="CC0000")
-    dash_ws['B15'] = "Intern LWD (45d):"
-    dash_ws['C15'] = "=COUNTIFS('India Database'!H:H,\"Intern\",'India Database'!I:I,\"<=\"&TODAY()+45) + COUNTIFS('US Database'!J:J,\"Intern\",'US Database'!K:K,\"<=\"&TODAY()+45)"
-    dash_ws['F15'] = "Probation Due (30d):"
-    dash_ws['G15'] = "=COUNTIFS('India Database'!H:H,\"Under Probation\",'India Database'!G:G,\"<=\"&TODAY()-60)"
+    dash_ws['B15'] = "HR ACTION ALERTS"
+    dash_ws['B15'].font = Font(size=14, bold=True, color="CC0000")
+    dash_ws['B16'] = "Intern LWD (45d):"
+    dash_ws['D16'] = "=COUNTIFS('India Database'!H:H,\"Intern\",'India Database'!I:I,\">=\"&TODAY(),'India Database'!I:I,\"<=\"&TODAY()+45) + COUNTIFS('US Database'!J:J,\"Intern\",'US Database'!K:K,\">=\"&TODAY(),'US Database'!K:K,\"<=\"&TODAY()+45)"
+    dash_ws['G16'] = "Probation Due (30d):"
+    dash_ws['I16'] = "=COUNTIFS('India Database'!H:H,\"Under Probation\",'India Database'!G:G,\">=\"&TODAY()-180,'India Database'!G:G,\"<=\"&TODAY()-150) + COUNTIFS('US Database'!J:J,\"Under Probation\",'US Database'!I:I,\">=\"&TODAY()-180,'US Database'!I:I,\"<=\"&TODAY()-150)"
 
-    # 5. EXPANDABLE ORG HIERARCHY
-    dash_ws['B18'] = "REPORTING HIERARCHY (Expand to see teams)"
-    dash_ws['B18'].font = Font(size=14, bold=True, color=accent_color)
+    # 5. EXPANDABLE HIERARCHY (Linked to DB)
+    dash_ws['B20'] = "REPORTING HIERARCHY SUMMARY"
+    dash_ws['B20'].font = Font(size=14, bold=True, color=accent_color)
+    managers = ["Sarah Connor", "Arjun Joshi", "William Nair", "Melissa Harris", "Priya Menon"]
+    for i, m in enumerate(managers):
+        r = 21 + i
+        dash_ws[f'B{r}'], dash_ws[f'D{r}'] = m, f"=COUNTIF('India Database'!E:E, B{r}) + COUNTIF('US Database'!E:E, B{r})"
+        dash_ws.row_dimensions[r].outline_level = 1
+        dash_ws.row_dimensions[r].hidden = True
 
-    hierarchy = [
-        (0, "CEO: Sarah Connor"),
-        (1, "VP Engineering: Rajesh Kumar"),
-        (2, "Amit Sharma"), (2, "Jane Smith"),
-        (1, "VP Product: Sanjay Shah"),
-        (2, "Priya Singh"),
-        (1, "Sales Director: John Doe"),
-        (2, "Alice Brown")
-    ]
-    for i, (lvl, name) in enumerate(hierarchy):
-        row = 19 + i
-        dash_ws[f'B{row}'] = name
-        dash_ws[f'B{row}'].alignment = Alignment(indent=lvl*2)
-        if lvl > 0:
-            dash_ws.row_dimensions[row].outline_level = lvl
-            dash_ws.row_dimensions[row].hidden = True
-
-    # 6. RISK REPORT (Dynamic links)
-    dash_ws['B29'] = "ACTIVE RISK REPORTS"
-    dash_ws['B29'].font = Font(size=14, bold=True, color=accent_color)
-    for i in range(1, 6):
-        r = 30 + i
-        dash_ws[f'B{r}'] = f"=IF('Risk Report'!B{i+1}<>\"\", 'Risk Report'!B{i+1} & \" (\" & 'Risk Report'!D{i+1} & \")\", \"\")"
-        dash_ws[f'F{r}'] = f"='Risk Report'!F{i+1}"
-
-    dash_ws.sheet_properties.outlinePr.summaryBelow = False
-    for col in range(1, 14):
-        dash_ws.column_dimensions[openpyxl.utils.get_column_letter(col)].width = 15
-    dash_ws.column_dimensions['B'].width = 30
-    dash_ws.column_dimensions['F'].width = 30
+    # 6. RISK MONITORING (Dynamic)
+    dash_ws['B28'] = "LIVE RISK MONITORING"
+    dash_ws['B28'].font = Font(size=14, bold=True, color=accent_color)
+    for i in range(1, 21):
+        r = 29 + i
+        dash_ws[f'B{r}'] = f"=IF('Risk Report'!B{i+1}<>\"\", 'Risk Report'!B{i+1}, \"\")"
+        dash_ws[f'F{r}'] = f"=IF('Risk Report'!B{i+1}<>\"\", 'Risk Report'!D{i+1}, \"\")"
+        dash_ws[f'I{r}'] = f"=IF('Risk Report'!B{i+1}<>\"\", 'Risk Report'!F{i+1}, \"\")"
 
     wb.save("HR_Automation_Dashboard.xlsx")
-    print("Final Dashboard generated.")
+    print("Final Automated HR Dashboard generated.")
 
 if __name__ == "__main__":
     create_dashboard()
